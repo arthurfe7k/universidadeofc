@@ -1,95 +1,117 @@
-from modules.mysql import MySQL
-from modules.aluno import Aluno
+from PySide6.QtWidgets import (
+    QApplication,
+    QWidget,
+    QVBoxLayout,
+    QPushButton,
+    QLabel
+)
+from PySide6.QtCore import Qt
+
+from screen.cadastrar import Cadastrar
+from screen.listar import Listar
 
 import sys
 
-from PySide6.QtWidgets import (
-    QApplication, 
-    QWidget,
-    QVBoxLayout,
-    QLabel,
-    QLineEdit,
-    QPushButton,
-    QMessageBox
-)
 
-class TelaCadastro():
+class App:
     def __init__(self):
         self.app = QApplication(sys.argv)
+
         self.janela = QWidget()
         self.layout = QVBoxLayout()
-        self.banco = MySQL()
 
-        self.campos = {}
-
-        self.configurar_janela()
-        self.criar_componentes()
-
-    def configurar_janela(self):
-        self.janela.setWindowTitle("Cadastrar Aluno")
-        # Adaptar redimensionamento para tamanho dinamico
-        self.janela.resize(1200, 600)
+        self.janela.setWindowTitle("Sistema Universidade - Dashboard")
+        self.janela.resize(500, 350)
         self.janela.setLayout(self.layout)
 
+        self.criar_componentes()
+        self.aplicar_estilo()
+
+        self.janela.show()
+
     def criar_componentes(self):
-        componentes = {
-            "nome": "Digite seu nome:",
-            "email": "Digite seu email:",
-            "cpf": "Digite seu cpf:",
-            "telefone": "Digite seu telefone:",
-            "endereco": "Digite seu endereco:"
-        }
 
-        for chave, valor in componentes.items():
-            label = QLabel(valor)
-            campo = QLineEdit()
+        titulo = QLabel("Sistema Universitário")
+        titulo.setAlignment(Qt.AlignCenter)
+        titulo.setObjectName("titulo")
 
-            self.layout.addWidget(label)
-            self.layout.addWidget(campo)
+        subtitulo = QLabel("Painel Administrativo")
+        subtitulo.setAlignment(Qt.AlignCenter)
+        subtitulo.setObjectName("subtitulo")
 
-            self.campos[chave] = campo
+        self.layout.addWidget(titulo)
+        self.layout.addWidget(subtitulo)
 
-        botao_cadastro = QPushButton("Cadastrar")
-        self.layout.addWidget(botao_cadastro)
+        self.layout.addStretch()
 
-        botao_cadastro.clicked.connect(self.cadastrar)
+        botao_listar = QPushButton("Listar Alunos")
+        botao_listar.setFixedSize(450, 45)
+        botao_listar.clicked.connect(self.abrir_listagem)
+        self.layout.addWidget(botao_listar, alignment=Qt.AlignCenter)
 
-    def cadastrar(self):
-        aluno = Aluno(
-            self.campos["nome"].text(),
-            self.campos["email"].text(),
-            self.campos["cpf"].text(),
-            self.campos["telefone"].text(),
-            self.campos["endereco"].text(),
-        )
+        botao_cadastrar = QPushButton("Cadastrar Aluno")
+        botao_cadastrar.setFixedSize(450, 45)
+        botao_cadastrar.clicked.connect(self.abrir_cadastro)
+        self.layout.addWidget(botao_cadastrar, alignment=Qt.AlignCenter)
 
-        try:
-            self.banco.connect()
-            aluno.cadastrar(self.banco)
+        self.layout.addStretch()
 
-            QMessageBox.information(
-                self.janela,
-                "Sucesso",
-                "Aluno Cadastrado!"
-            )
-            self.limpar_campos()
+    def aplicar_estilo(self):
+        self.janela.setStyleSheet("""
 
-        except Exception as e:
-            QMessageBox.critical(
-                self.janela,
-                "Erro",
-                f"Erro ao Cadastrar: {e}"
-            )
+            QWidget {
+                background-color: #0f0f0f;
+                color: #bfbfbf;
+                font-size: 14px;
+            }
 
-        finally:
-            self.banco.disconnect()
+            QLabel#titulo {
+                font-size: 26px;
+                font-weight: bold;
+                color: #ff0000;
+                margin-bottom: 5px;
+            }
 
-    def limpar_campos(self):
-        for campo in self.campos.values():
-            campo.clear()
+            QLabel#subtitulo {
+                font-size: 14px;
+                color: #9ca3af;
+                margin-bottom: 15px;
+            }
+
+            QPushButton {
+                background-color: #b30000;
+                color: #e0e0e0;
+                border-radius: 12px;
+                font-weight: bold;
+                font-size: 14px;
+                border: none;
+            }
+
+            QPushButton:hover {
+                background-color: #e60000;
+                color: white;
+            }
+
+            QPushButton:pressed {
+                background-color: #800000;
+                color: white;
+            }
+
+            QPushButton:focus {
+                outline: none;
+            }
+
+        """)
+
+    def abrir_listagem(self):
+        self.tela_listagem = Listar(self.app)
+        self.tela_listagem.janela.show()
+
+    def abrir_cadastro(self):
+        self.tela_cadastro = Cadastrar(self.app)
+        self.tela_cadastro.janela.show()
+
 
 if __name__ == "__main__":
-    tela = TelaCadastro()
-    tela.janela.show()
-
-    sys.exit(tela.app.exec())
+    system = App()
+    sys.exit(system.app.exec())

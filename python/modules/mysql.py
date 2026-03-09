@@ -1,21 +1,25 @@
 import pymysql
 
+
 class MySQL:
     def __init__(self, host='localhost', user='root', password='', database='universidade'):
         self.host = host
         self.user = user
-        self.password = password
+        self.password = password    
         self.database = database
         self.connection = None
 
     def connect(self):
-        self.connection = pymysql.connect(
-            host = self.host,
-            user = self.user,
-            password = self.password,
-            database = self.database,
-            cursorclass = pymysql.cursors.DictCursor
-        )
+        try:
+            self.connection = pymysql.connect(
+                host=self.host,
+                user=self.user,
+                password=self.password,
+                database=self.database,
+                cursorclass=pymysql.cursors.DictCursor
+            )
+        except Exception as e:
+            print(f"Erro ao conectar ao banco: {e}")
 
     def disconnect(self):
         if self.connection:
@@ -23,15 +27,23 @@ class MySQL:
             self.connection = None
 
     def execute_query(self, query, parameters=None):
-        with self.connection.cursor() as cursor:
-            try:
+        if not self.connection:
+            print("Conexão com banco não iniciada.")
+            return None
+
+        try:
+            with self.connection.cursor() as cursor:
                 cursor.execute(query, parameters)
-            except Exception as e:
-                self.connection.rollback()
-                print(f"Error on execute query: {e}")
-            else:
+
+                # SELECT
                 if cursor.description:
                     return cursor.fetchall()
-                else:
-                    self.connection.commit()
-                    return cursor.lastrowid
+
+                # INSERT / UPDATE / DELETE
+                self.connection.commit()
+                return cursor.rowcount
+
+        except Exception as e:
+            self.connection.rollback()
+            print(f"Erro ao executar query: {e}")
+            return None
